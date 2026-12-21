@@ -1,0 +1,369 @@
+DROP DATABASE IF EXISTS NorthStarInventory;
+CREATE DATABASE IF NOT EXISTS NorthStarInventory;
+USE NorthStarInventory;
+
+-- =============================================
+-- NORTHSTAR SUPPLY CO.
+-- INVENTORY MANAGEMENT DATABASE
+-- =============================================
+
+CREATE TABLE CATEGORY (
+    CATEGORY_ID INT AUTO_INCREMENT PRIMARY KEY,
+    CATEGORY_NAME VARCHAR(100) NOT NULL UNIQUE,
+    CATEGORY_DESCRIPTION VARCHAR(255)
+);
+
+
+CREATE TABLE SUPPLIER (
+    SUPPLIER_ID INT AUTO_INCREMENT PRIMARY KEY,
+    SUPPLIER_NAME VARCHAR(100) NOT NULL,
+    CONTACT_NAME VARCHAR(100),
+    EMAIL VARCHAR(150),
+    PHONE VARCHAR(20),
+    CITY VARCHAR(100),
+    STATE CHAR(2),
+    LEAD_TIME_DAYS INT NOT NULL DEFAULT 7,
+    CHECK (LEAD_TIME_DAYS >= 0)
+);
+
+
+CREATE TABLE PRODUCT (
+    PRODUCT_ID INT AUTO_INCREMENT PRIMARY KEY,
+    PRODUCT_NAME VARCHAR(150) NOT NULL,
+    SKU VARCHAR(50) NOT NULL UNIQUE,
+    CATEGORY_ID INT NOT NULL,
+    SUPPLIER_ID INT NOT NULL,
+    UNIT_COST DECIMAL(10 , 2 ) NOT NULL,
+    SELLING_PRICE DECIMAL(10 , 2 ) NOT NULL,
+    REORDER_POINT INT NOT NULL DEFAULT 0,
+    SAFETY_STOCK INT NOT NULL DEFAULT 0,
+    ACTIVE BOOLEAN NOT NULL DEFAULT TRUE,
+    FOREIGN KEY (CATEGORY_ID)
+        REFERENCES CATEGORY (CATEGORY_ID),
+    FOREIGN KEY (SUPPLIER_ID)
+        REFERENCES SUPPLIER (SUPPLIER_ID),
+    CHECK (UNIT_COST >= 0),
+    CHECK (SELLING_PRICE >= 0),
+    CHECK (REORDER_POINT >= 0),
+    CHECK (SAFETY_STOCK >= 0)
+);
+
+
+CREATE TABLE WAREHOUSE (
+    WAREHOUSE_ID INT AUTO_INCREMENT PRIMARY KEY,
+    WAREHOUSE_NAME VARCHAR(100) NOT NULL,
+    CITY VARCHAR(100) NOT NULL,
+    STATE CHAR(2) NOT NULL,
+    CAPACITY_UNITS INT NOT NULL,
+    CHECK (CAPACITY_UNITS > 0)
+);
+
+
+CREATE TABLE INVENTORY (
+    INVENTORY_ID INT AUTO_INCREMENT PRIMARY KEY,
+    PRODUCT_ID INT NOT NULL,
+    WAREHOUSE_ID INT NOT NULL,
+    QUANTITY_ON_HAND INT NOT NULL DEFAULT 0,
+    LAST_UPDATED DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (PRODUCT_ID)
+        REFERENCES PRODUCT (PRODUCT_ID),
+    FOREIGN KEY (WAREHOUSE_ID)
+        REFERENCES WAREHOUSE (WAREHOUSE_ID),
+    UNIQUE (PRODUCT_ID , WAREHOUSE_ID),
+    CHECK (QUANTITY_ON_HAND >= 0)
+);
+
+
+CREATE TABLE PURCHASE_ORDER (
+    PO_ID INT AUTO_INCREMENT PRIMARY KEY,
+    SUPPLIER_ID INT NOT NULL,
+    WAREHOUSE_ID INT NOT NULL,
+    ORDER_DATE DATE NOT NULL,
+    EXPECTED_DELIVERY DATE,
+    STATUS VARCHAR(20) NOT NULL DEFAULT 'Pending',
+    FOREIGN KEY (SUPPLIER_ID)
+        REFERENCES SUPPLIER (SUPPLIER_ID),
+    FOREIGN KEY (WAREHOUSE_ID)
+        REFERENCES WAREHOUSE (WAREHOUSE_ID),
+    CHECK (STATUS IN ('Pending' , 'Ordered', 'Received', 'Cancelled')),
+    CHECK (EXPECTED_DELIVERY IS NULL
+        OR EXPECTED_DELIVERY >= ORDER_DATE)
+);
+
+
+CREATE TABLE PURCHASE_ORDER_LINE (
+    PO_ID INT NOT NULL,
+    PRODUCT_ID INT NOT NULL,
+    QUANTITY_ORDERED INT NOT NULL,
+    UNIT_COST DECIMAL(10 , 2 ) NOT NULL,
+    PRIMARY KEY (PO_ID , PRODUCT_ID),
+    FOREIGN KEY (PO_ID)
+        REFERENCES PURCHASE_ORDER (PO_ID),
+    FOREIGN KEY (PRODUCT_ID)
+        REFERENCES PRODUCT (PRODUCT_ID),
+    CHECK (QUANTITY_ORDERED > 0),
+    CHECK (UNIT_COST >= 0)
+);
+
+
+CREATE TABLE SALES_ORDER (
+    SO_ID INT AUTO_INCREMENT PRIMARY KEY,
+    CUSTOMER_NAME VARCHAR(150) NOT NULL,
+    WAREHOUSE_ID INT NOT NULL,
+    ORDER_DATE DATE NOT NULL,
+    STATUS VARCHAR(20) NOT NULL DEFAULT 'Pending',
+    FOREIGN KEY (WAREHOUSE_ID)
+        REFERENCES WAREHOUSE (WAREHOUSE_ID),
+    CHECK (STATUS IN ('Pending' , 'Processing', 'Shipped', 'Cancelled'))
+);
+
+
+CREATE TABLE SALES_ORDER_LINE (
+    SO_ID INT NOT NULL,
+    PRODUCT_ID INT NOT NULL,
+    QUANTITY_SOLD INT NOT NULL,
+    UNIT_PRICE DECIMAL(10 , 2 ) NOT NULL,
+    PRIMARY KEY (SO_ID , PRODUCT_ID),
+    FOREIGN KEY (SO_ID)
+        REFERENCES SALES_ORDER (SO_ID),
+    FOREIGN KEY (PRODUCT_ID)
+        REFERENCES PRODUCT (PRODUCT_ID),
+    CHECK (QUANTITY_SOLD > 0),
+    CHECK (UNIT_PRICE >= 0)
+);
+
+USE NorthStarInventory;
+
+-- =============================================
+-- NORTHSTAR SUPPLY CO.
+-- SYNTHETIC DATA
+-- =============================================
+
+-- 1. CATEGORIES
+
+INSERT INTO CATEGORY
+(CATEGORY_NAME, CATEGORY_DESCRIPTION)
+VALUES
+('Safety Equipment', 'Workplace safety products'),
+('Hand Tools', 'Manual tools and accessories'),
+('Power Tools', 'Electric and battery-powered tools'),
+('Warehouse Supplies', 'Storage and material handling'),
+('Packaging', 'Shipping and packaging materials');
+
+
+-- 2. SUPPLIERS
+
+INSERT INTO SUPPLIER
+(SUPPLIER_NAME, CONTACT_NAME, EMAIL, PHONE,
+ CITY, STATE, LEAD_TIME_DAYS)
+VALUES
+('Midwest Industrial Supply', 'James Carter',
+ 'jcarter@example.com', '608-555-0101',
+ 'Madison', 'WI', 5),
+
+('Great Lakes Equipment', 'Sarah Mitchell',
+ 'smitchell@example.com', '414-555-0102',
+ 'Milwaukee', 'WI', 8),
+
+('Northern Tool Distribution', 'Michael Brooks',
+ 'mbrooks@example.com', '612-555-0103',
+ 'Minneapolis', 'MN', 6),
+
+('Central Packaging Co', 'Emily Davis',
+ 'edavis@example.com', '312-555-0104',
+ 'Chicago', 'IL', 4),
+
+('Precision Industrial Products', 'Robert Wilson',
+ 'rwilson@example.com', '515-555-0105',
+ 'Des Moines', 'IA', 10);
+
+
+-- 3. PRODUCTS
+
+INSERT INTO PRODUCT
+(PRODUCT_NAME, SKU, CATEGORY_ID, SUPPLIER_ID,
+ UNIT_COST, SELLING_PRICE, REORDER_POINT, SAFETY_STOCK)
+VALUES
+('Safety Helmet', 'SAFE-001', 1, 1, 12.50, 24.99, 50, 20),
+('Safety Glasses', 'SAFE-002', 1, 1, 4.25, 12.99, 100, 40),
+('Work Gloves', 'SAFE-003', 1, 1, 6.75, 16.99, 75, 30),
+('High Visibility Vest', 'SAFE-004', 1, 2, 8.50, 19.99, 60, 25),
+
+('Hammer', 'TOOL-001', 2, 3, 9.75, 24.99, 40, 15),
+('Screwdriver Set', 'TOOL-002', 2, 3, 14.50, 34.99, 35, 10),
+('Adjustable Wrench', 'TOOL-003', 2, 3, 11.25, 29.99, 30, 10),
+
+('Cordless Drill', 'POWER-001', 3, 5, 65.00, 129.99, 20, 8),
+('Circular Saw', 'POWER-002', 3, 5, 89.00, 179.99, 15, 5),
+('Impact Driver', 'POWER-003', 3, 5, 72.00, 149.99, 20, 8),
+
+('Storage Bin', 'WARE-001', 4, 2, 7.50, 19.99, 100, 40),
+('Pallet Jack', 'WARE-002', 4, 2, 245.00, 449.99, 10, 3),
+('Shelving Unit', 'WARE-003', 4, 2, 85.00, 179.99, 20, 5),
+
+('Cardboard Box', 'PACK-001', 5, 4, 1.25, 3.99, 200, 75),
+('Packing Tape', 'PACK-002', 5, 4, 2.10, 5.99, 150, 50),
+('Bubble Wrap Roll', 'PACK-003', 5, 4, 8.75, 19.99, 75, 25);
+
+
+-- 4. WAREHOUSES
+
+INSERT INTO WAREHOUSE
+(WAREHOUSE_NAME, CITY, STATE, CAPACITY_UNITS)
+VALUES
+('La Crosse Distribution Center', 'La Crosse', 'WI', 15000),
+('Milwaukee Distribution Center', 'Milwaukee', 'WI', 25000),
+('Madison Distribution Center', 'Madison', 'WI', 18000);
+
+
+-- 5. INVENTORY
+
+INSERT INTO INVENTORY
+(PRODUCT_ID, WAREHOUSE_ID, QUANTITY_ON_HAND)
+VALUES
+-- La Crosse
+(1,1,45),
+(2,1,150),
+(3,1,60),
+(4,1,80),
+(5,1,35),
+(6,1,50),
+(7,1,25),
+(8,1,18),
+(9,1,12),
+(10,1,30),
+(11,1,175),
+(12,1,8),
+(13,1,25),
+(14,1,350),
+(15,1,125),
+(16,1,90),
+
+-- Milwaukee
+(1,2,200),
+(2,2,300),
+(3,2,175),
+(4,2,140),
+(5,2,100),
+(6,2,85),
+(7,2,65),
+(8,2,45),
+(9,2,35),
+(10,2,55),
+(11,2,400),
+(12,2,25),
+(13,2,60),
+(14,2,750),
+(15,2,450),
+(16,2,200),
+
+-- Madison
+(1,3,85),
+(2,3,95),
+(3,3,110),
+(4,3,55),
+(5,3,70),
+(6,3,30),
+(7,3,45),
+(8,3,25),
+(9,3,20),
+(10,3,15),
+(11,3,225),
+(12,3,12),
+(13,3,18),
+(14,3,425),
+(15,3,175),
+(16,3,60);
+
+
+-- 6. PURCHASE ORDERS
+
+INSERT INTO PURCHASE_ORDER
+(SUPPLIER_ID, WAREHOUSE_ID, ORDER_DATE,
+ EXPECTED_DELIVERY, STATUS)
+VALUES
+(1,1,'2026-12-01','2026-12-06','Received'),
+(3,1,'2026-12-03','2026-12-09','Received'),
+(5,2,'2026-12-08','2026-12-18','Received'),
+(4,3,'2026-12-12','2026-12-16','Received'),
+(2,1,'2026-12-15','2026-12-23','Ordered'),
+(1,3,'2026-12-17','2026-12-22','Ordered'),
+(5,1,'2026-12-18','2026-12-28','Pending'),
+(4,2,'2026-12-19','2026-12-23','Pending');
+
+
+-- 7. PURCHASE ORDER LINES
+
+INSERT INTO PURCHASE_ORDER_LINE
+(PO_ID, PRODUCT_ID, QUANTITY_ORDERED, UNIT_COST)
+VALUES
+(1,1,100,12.50),
+(1,2,200,4.25),
+(1,3,150,6.75),
+
+(2,5,75,9.75),
+(2,6,50,14.50),
+
+(3,8,40,65.00),
+(3,9,25,89.00),
+
+(4,14,500,1.25),
+(4,15,300,2.10),
+
+(5,11,200,7.50),
+(5,12,10,245.00),
+
+(6,1,100,12.50),
+(6,3,100,6.75),
+
+(7,8,30,65.00),
+(7,10,25,72.00),
+
+(8,14,600,1.25),
+(8,16,100,8.75);
+
+
+-- 8. SALES ORDERS
+
+INSERT INTO SALES_ORDER
+(CUSTOMER_NAME, WAREHOUSE_ID, ORDER_DATE, STATUS)
+VALUES
+('River Valley Construction',1,'2026-12-02','Shipped'),
+('Midwest Manufacturing',2,'2026-12-04','Shipped'),
+('Badger Logistics',3,'2026-12-06','Shipped'),
+('Northland Contractors',1,'2026-12-10','Shipped'),
+('Prairie Industrial Services',2,'2026-12-12','Processing'),
+('Wisconsin Warehouse Solutions',3,'2026-12-15','Processing'),
+('Great River Builders',1,'2026-12-18','Pending'),
+('Central Freight Services',2,'2026-12-19','Pending');
+
+
+-- 9. SALES ORDER LINES
+
+INSERT INTO SALES_ORDER_LINE
+(SO_ID, PRODUCT_ID, QUANTITY_SOLD, UNIT_PRICE)
+VALUES
+(1,1,25,24.99),
+(1,2,50,12.99),
+(1,3,30,16.99),
+
+(2,8,10,129.99),
+(2,9,5,179.99),
+
+(3,11,75,19.99),
+(3,14,100,3.99),
+
+(4,5,20,24.99),
+(4,6,15,34.99),
+
+(5,12,3,449.99),
+(5,13,10,179.99),
+
+(6,14,150,3.99),
+(6,15,75,5.99),
+
+(7,1,40,24.99),
+(7,4,25,19.99),
+
+(8,8,15,129.99),
+(8,10,10,149.99);

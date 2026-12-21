@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>NorthStar Dashboard</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<div class="layout">
+
+    <!-- SIDEBAR -->
+
+    <aside class="sidebar">
+
+        <div class="logo">
+            North<span>Star</span>
+        </div>
+
+        <a href="/" class="active">Dashboard</a>
+        <a href="/inventory">Inventory</a>
+        <a href="/products">Products</a>
+	<a href="/suppliers">Suppliers</a>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+
+    <main class="main">
+
+        <div class="page-header">
+            <h1>Inventory Dashboard</h1>
+            <p>NorthStar Supply Co. Operations Overview</p>
+        </div>
+
+
+        <!-- METRIC CARDS -->
+
+        <div class="cards">
+
+            <!-- TOTAL PRODUCTS -->
+
+            <div class="card">
+                <h3>Total Products</h3>
+
+                <div class="value">
+                    {{ summary.total_products }}
+                </div>
+            </div>
+
+
+            <!-- TOTAL INVENTORY UNITS -->
+
+            <div class="card">
+                <h3>Total Inventory Units</h3>
+
+                <div class="value">
+                    {{ "{:,}".format(summary.total_units) }}
+                </div>
+            </div>
+
+
+            <!-- TOTAL INVENTORY VALUE -->
+
+            <div class="card">
+                <h3>Total Inventory Value</h3>
+
+                <div class="value">
+                    ${{ "{:,.2f}".format(summary.total_inventory_value) }}
+                </div>
+            </div>
+
+
+            <!-- LOW STOCK ALERTS -->
+
+            <div class="card alert">
+                <h3>Low Stock Alerts</h3>
+
+                <div class="value">
+                    {{ low_stock.low_stock_count }}
+                </div>
+            </div>
+
+        </div>
+
+
+        <!-- WAREHOUSE INVENTORY OVERVIEW -->
+
+        <div class="section">
+
+            <h2>Warehouse Inventory Overview</h2>
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Warehouse</th>
+                            <th>Total Units</th>
+                            <th>Inventory Value</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for warehouse in warehouses %}
+
+                        <tr>
+
+                            <td>
+                                {{ warehouse.WAREHOUSE_NAME }}
+                            </td>
+
+                            <td>
+                                {{ "{:,}".format(warehouse.total_units) }}
+                            </td>
+
+                            <td>
+                                ${{ "{:,.2f}".format(warehouse.inventory_value) }}
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </main>
+
+</div>
+
+</body>
+</html>

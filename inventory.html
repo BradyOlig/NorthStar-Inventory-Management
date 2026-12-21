@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>NorthStar Inventory</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<div class="layout">
+
+    <!-- =====================================
+         SIDEBAR NAVIGATION
+         ===================================== -->
+
+    <aside class="sidebar">
+
+        <div class="logo">
+            North<span>Star</span>
+        </div>
+
+        <a href="/">Dashboard</a>
+        <a href="/inventory" class="active">Inventory</a>
+        <a href="/products">Products</a>
+	<a href="/suppliers">Suppliers</a>
+
+    </aside>
+
+
+    <!-- =====================================
+         MAIN CONTENT
+         ===================================== -->
+
+    <main class="main">
+
+        <div class="page-header">
+            <h1>Inventory Management</h1>
+            <p>Monitor product quantities across warehouse locations</p>
+        </div>
+
+
+        <!-- =====================================
+             INVENTORY SEARCH AND FILTERS
+             ===================================== -->
+
+        <div class="section">
+
+            <h2>Search &amp; Filter Inventory</h2>
+
+            <form method="GET" action="/inventory">
+
+                <div class="filter-grid">
+
+                    <!-- PRODUCT SEARCH -->
+
+                    <div class="filter-group">
+
+                        <label for="search">Search Product</label>
+
+                        <input
+                            type="text"
+                            id="search"
+                            name="search"
+                            placeholder="Product name or SKU"
+                            value="{{ search }}"
+                        >
+
+                    </div>
+
+
+                    <!-- WAREHOUSE FILTER -->
+
+                    <div class="filter-group">
+
+                        <label for="warehouse">Warehouse</label>
+
+                        <select id="warehouse" name="warehouse">
+
+                            <option value="all"
+                                {% if selected_warehouse == "all" %}
+                                    selected
+                                {% endif %}
+                            >
+                                All Warehouses
+                            </option>
+
+                            {% for warehouse in warehouses %}
+
+                            <option
+                                value="{{ warehouse.WAREHOUSE_ID }}"
+
+                                {% if selected_warehouse|string ==
+                                      warehouse.WAREHOUSE_ID|string %}
+                                    selected
+                                {% endif %}
+                            >
+                                {{ warehouse.WAREHOUSE_NAME }}
+                            </option>
+
+                            {% endfor %}
+
+                        </select>
+
+                    </div>
+
+
+                    <!-- STOCK STATUS FILTER -->
+
+                    <div class="filter-group">
+
+                        <label for="status">Stock Status</label>
+
+                        <select id="status" name="status">
+
+                            <option value="all"
+                                {% if selected_status == "all" %}
+                                    selected
+                                {% endif %}
+                            >
+                                All Stock
+                            </option>
+
+                            <option value="low"
+                                {% if selected_status == "low" %}
+                                    selected
+                                {% endif %}
+                            >
+                                Low Stock
+                            </option>
+
+                            <option value="good"
+                                {% if selected_status == "good" %}
+                                    selected
+                                {% endif %}
+                            >
+                                In Stock
+                            </option>
+
+                        </select>
+
+                    </div>
+
+
+                    <!-- SORTING OPTIONS -->
+
+                    <div class="filter-group">
+
+                        <label for="sort">Sort By</label>
+
+                        <select id="sort" name="sort">
+
+                            <option value="name"
+                                {% if selected_sort == "name" %}
+                                    selected
+                                {% endif %}
+                            >
+                                Product Name
+                            </option>
+
+                            <option value="quantity_low"
+                                {% if selected_sort == "quantity_low" %}
+                                    selected
+                                {% endif %}
+                            >
+                                Quantity: Low to High
+                            </option>
+
+                            <option value="quantity_high"
+                                {% if selected_sort == "quantity_high" %}
+                                    selected
+                                {% endif %}
+                            >
+                                Quantity: High to Low
+                            </option>
+
+                            <option value="value_high"
+                                {% if selected_sort == "value_high" %}
+                                    selected
+                                {% endif %}
+                            >
+                                Inventory Value: High to Low
+                            </option>
+
+                            <option value="value_low"
+                                {% if selected_sort == "value_low" %}
+                                    selected
+                                {% endif %}
+                            >
+                                Inventory Value: Low to High
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                </div>
+
+
+                <!-- FILTER BUTTONS -->
+
+                <div class="filter-actions">
+
+                    <button type="submit" class="btn-primary">
+                        Apply Filters
+                    </button>
+
+                    <a href="/inventory" class="btn-secondary">
+                        Clear Filters
+                    </a>
+
+                </div>
+
+            </form>
+
+        </div>
+
+
+        <!-- =====================================
+             INVENTORY TABLE
+             ===================================== -->
+
+        <div class="section">
+
+            <h2>Current Inventory</h2>
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>SKU</th>
+                            <th>Warehouse</th>
+                            <th>Quantity</th>
+                            <th>Reorder Point</th>
+                            <th>Inventory Value</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for item in inventory %}
+
+                        <tr>
+
+                            <td>{{ item.PRODUCT_NAME }}</td>
+
+                            <td>{{ item.SKU }}</td>
+
+                            <td>{{ item.WAREHOUSE_NAME }}</td>
+
+                            <td>
+                                {{ "{:,}".format(item.QUANTITY_ON_HAND) }}
+                            </td>
+
+                            <td>
+                                {{ "{:,}".format(item.REORDER_POINT) }}
+                            </td>
+
+                            <td>
+                                ${{ "{:,.2f}".format(item.INVENTORY_VALUE) }}
+                            </td>
+
+                            <td>
+
+                                {% if item.QUANTITY_ON_HAND < item.REORDER_POINT %}
+
+                                    <span class="badge low">
+                                        Low Stock
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="badge good">
+                                        In Stock
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="7">
+                                No inventory records match your filters.
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </main>
+
+</div>
+
+</body>
+</html>

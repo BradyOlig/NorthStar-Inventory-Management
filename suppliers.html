@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Supplier Management | NorthStar</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<div class="layout">
+
+    <!-- SIDEBAR -->
+
+    <aside class="sidebar">
+
+        <div class="logo">
+            North<span>Star</span>
+        </div>
+
+        <a href="/">Dashboard</a>
+        <a href="/inventory">Inventory</a>
+        <a href="/products">Products</a>
+        <a href="/suppliers" class="active">Suppliers</a>
+
+    </aside>
+
+    <main class="main">
+
+        <div class="page-header">
+            <h1>Supplier Management</h1>
+            <p>Manage suppliers, contacts, and lead times</p>
+        </div>
+
+        <!-- MESSAGES -->
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="section">
+                    <p>{{ message }}</p>
+                </div>
+            {% endfor %}
+        {% endwith %}
+
+        <!-- ADD SUPPLIER -->
+
+        <div class="section">
+
+            <h2>Add New Supplier</h2>
+
+            <form method="POST"
+                  action="{{ url_for('add_supplier') }}">
+
+                <div class="filter-grid">
+
+                    <div class="filter-group">
+                        <label for="supplier_name">Supplier Name</label>
+                        <input type="text"
+                               id="supplier_name"
+                               name="supplier_name"
+                               maxlength="100"
+                               required>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="contact_name">Contact Name</label>
+                        <input type="text"
+                               id="contact_name"
+                               name="contact_name"
+                               maxlength="100">
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="email">Email</label>
+                        <input type="email"
+                               id="email"
+                               name="email"
+                               maxlength="150">
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="phone">Phone</label>
+                        <input type="tel"
+                               id="phone"
+                               name="phone"
+                               maxlength="20">
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="city">City</label>
+                        <input type="text"
+                               id="city"
+                               name="city"
+                               maxlength="100">
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="state">State</label>
+                        <input type="text"
+                               id="state"
+                               name="state"
+                               maxlength="2"
+                               placeholder="WI">
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="lead_time_days">
+                            Lead Time (Days)
+                        </label>
+
+                        <input type="number"
+                               id="lead_time_days"
+                               name="lead_time_days"
+                               min="0"
+                               step="1"
+                               value="7"
+                               required>
+                    </div>
+
+                </div>
+
+                <button type="submit" class="btn-primary">
+                    Add Supplier
+                </button>
+
+            </form>
+
+        </div>
+
+        <!-- SUPPLIER DIRECTORY -->
+
+        <div class="section">
+
+            <h2>Supplier Directory</h2>
+
+            <form method="GET" action="/suppliers">
+
+                <div class="filter-actions">
+
+                    <input type="text"
+                           name="search"
+                           class="search-input"
+                           placeholder="Search supplier or contact"
+                           value="{{ search }}">
+
+                    <button type="submit" class="btn-primary">
+                        Search
+                    </button>
+
+                    <a href="/suppliers" class="btn-secondary">
+                        Clear
+                    </a>
+
+                </div>
+
+            </form>
+
+            <br>
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Supplier</th>
+                            <th>Contact</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Location</th>
+                            <th>Lead Time</th>
+                            <th>Products</th>
+                            <th>Avg. Unit Cost</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for supplier in suppliers %}
+
+                        <tr>
+
+                            <td>{{ supplier.SUPPLIER_NAME }}</td>
+
+                            <td>{{ supplier.CONTACT_NAME or "N/A" }}</td>
+
+                            <td>{{ supplier.EMAIL or "N/A" }}</td>
+
+                            <td>{{ supplier.PHONE or "N/A" }}</td>
+
+                            <td>
+                                {{ supplier.CITY or "" }}
+                                {{ supplier.STATE or "" }}
+                            </td>
+
+                            <td>
+                                {{ supplier.LEAD_TIME_DAYS }} days
+                            </td>
+
+                            <td>{{ supplier.PRODUCT_COUNT }}</td>
+
+                            <td>
+                                {% if supplier.AVG_UNIT_COST is not none %}
+                                    ${{ "%.2f"|format(supplier.AVG_UNIT_COST) }}
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                <a
+                                    href="{{ url_for('edit_supplier', supplier_id=supplier.SUPPLIER_ID) }}"
+                                    class="btn-secondary"
+                                >
+                                    Edit / Details
+                                </a>
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="9">
+                                No suppliers match your search.
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </main>
+
+</div>
+
+</body>
+</html>

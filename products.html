@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>NorthStar Products</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<div class="layout">
+
+    <!-- =====================================
+         SIDEBAR
+         ===================================== -->
+
+    <aside class="sidebar">
+
+        <div class="logo">
+            North<span>Star</span>
+        </div>
+
+        <a href="/">Dashboard</a>
+        <a href="/inventory">Inventory</a>
+        <a href="/products" class="active">Products</a>
+	<a href="/suppliers">Suppliers</a>
+
+    </aside>
+
+
+    <!-- =====================================
+         MAIN CONTENT
+         ===================================== -->
+
+    <main class="main">
+
+        <div class="page-header">
+            <h1>Product Management</h1>
+            <p>Manage NorthStar's product catalog</p>
+        </div>
+
+
+        <!-- =====================================
+             SUCCESS AND ERROR MESSAGES
+             ===================================== -->
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+
+            {% if messages %}
+
+                {% for category, message in messages %}
+
+                    <div class="section">
+                        <p>{{ message }}</p>
+                    </div>
+
+                {% endfor %}
+
+            {% endif %}
+
+        {% endwith %}
+
+
+        <!-- =====================================
+             ADD NEW PRODUCT
+             ===================================== -->
+
+        <div class="section">
+
+            <h2>Add New Product</h2>
+
+            <form method="POST" action="/products/add">
+
+                <div class="filter-grid">
+
+                    <!-- PRODUCT NAME -->
+
+                    <div class="filter-group">
+
+                        <label for="product_name">Product Name</label>
+
+                        <input
+                            type="text"
+                            id="product_name"
+                            name="product_name"
+                            required
+                        >
+
+                    </div>
+
+
+                    <!-- SKU -->
+
+                    <div class="filter-group">
+
+                        <label for="sku">SKU</label>
+
+                        <input
+                            type="text"
+                            id="sku"
+                            name="sku"
+                            required
+                        >
+
+                    </div>
+
+
+                    <!-- CATEGORY -->
+
+                    <div class="filter-group">
+
+                        <label for="category_id">Category</label>
+
+                        <select
+                            id="category_id"
+                            name="category_id"
+                            required
+                        >
+
+                            {% for category in categories %}
+
+                            <option value="{{ category.CATEGORY_ID }}">
+                                {{ category.CATEGORY_NAME }}
+                            </option>
+
+                            {% endfor %}
+
+                        </select>
+
+                    </div>
+
+
+                    <!-- SUPPLIER -->
+
+                    <div class="filter-group">
+
+                        <label for="supplier_id">Supplier</label>
+
+                        <select
+                            id="supplier_id"
+                            name="supplier_id"
+                            required
+                        >
+
+                            {% for supplier in suppliers %}
+
+                            <option value="{{ supplier.SUPPLIER_ID }}">
+                                {{ supplier.SUPPLIER_NAME }}
+                            </option>
+
+                            {% endfor %}
+
+                        </select>
+
+                    </div>
+
+
+                    <!-- UNIT COST -->
+
+                    <div class="filter-group">
+
+                        <label for="unit_cost">Unit Cost</label>
+
+                        <input
+                            type="number"
+                            id="unit_cost"
+                            name="unit_cost"
+                            step="0.01"
+                            min="0"
+                            required
+                        >
+
+                    </div>
+
+
+                    <!-- SELLING PRICE -->
+
+                    <div class="filter-group">
+
+                        <label for="selling_price">Selling Price</label>
+
+                        <input
+                            type="number"
+                            id="selling_price"
+                            name="selling_price"
+                            step="0.01"
+                            min="0"
+                            required
+                        >
+
+                    </div>
+
+
+                    <!-- REORDER POINT -->
+
+                    <div class="filter-group">
+
+                        <label for="reorder_point">Reorder Point</label>
+
+                        <input
+                            type="number"
+                            id="reorder_point"
+                            name="reorder_point"
+                            min="0"
+                            required
+                        >
+
+                    </div>
+
+
+                    <!-- SAFETY STOCK -->
+
+                    <div class="filter-group">
+
+                        <label for="safety_stock">Safety Stock</label>
+
+                        <input
+                            type="number"
+                            id="safety_stock"
+                            name="safety_stock"
+                            min="0"
+                            required
+                        >
+
+                    </div>
+
+                </div>
+
+
+                <!-- ADD PRODUCT BUTTON -->
+
+                <button type="submit" class="btn-primary">
+                    Add Product
+                </button>
+
+            </form>
+
+        </div>
+
+
+        <!-- =====================================
+             PRODUCT CATALOG
+             ===================================== -->
+
+        <div class="section">
+
+            <h2>Product Catalog</h2>
+
+
+            <!-- PRODUCT SEARCH -->
+
+            <form method="GET" action="/products">
+
+                <div class="filter-actions">
+
+                    <input
+                        type="text"
+                        name="search"
+                        placeholder="Search product name or SKU"
+                        value="{{ search }}"
+                        class="search-input"
+                    >
+
+                    <button type="submit" class="btn-primary">
+                        Search
+                    </button>
+
+                    <a href="/products" class="btn-secondary">
+                        Clear
+                    </a>
+
+                </div>
+
+            </form>
+
+            <br>
+
+
+            <!-- PRODUCT TABLE -->
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+                            <th>Product</th>
+                            <th>SKU</th>
+                            <th>Category</th>
+                            <th>Supplier</th>
+                            <th>Unit Cost</th>
+                            <th>Selling Price</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        {% for product in products %}
+
+                        <tr>
+
+                            <td>{{ product.PRODUCT_NAME }}</td>
+
+                            <td>{{ product.SKU }}</td>
+
+                            <td>{{ product.CATEGORY_NAME }}</td>
+
+                            <td>{{ product.SUPPLIER_NAME }}</td>
+
+                            <td>
+                                ${{ "%.2f"|format(product.UNIT_COST) }}
+                            </td>
+
+                            <td>
+                                ${{ "%.2f"|format(product.SELLING_PRICE) }}
+                            </td>
+
+
+                            <!-- PRODUCT STATUS -->
+
+                            <td>
+
+                                {% if product.ACTIVE %}
+
+                                    <span class="badge good">
+                                        Active
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="badge low">
+                                        Inactive
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+
+                            <!-- PRODUCT ACTIONS -->
+
+                            <td>
+
+                                <a
+                                    href="{{ url_for('edit_product', product_id=product.PRODUCT_ID) }}"
+                                    class="btn-secondary"
+                                >
+                                    Edit
+                                </a>
+
+                                <form
+                                    method="POST"
+                                    action="{{ url_for('toggle_product', product_id=product.PRODUCT_ID) }}"
+                                    style="display:inline;"
+                                >
+
+                                    <button type="submit" class="btn-primary">
+
+                                        {% if product.ACTIVE %}
+                                            Deactivate
+                                        {% else %}
+                                            Activate
+                                        {% endif %}
+
+                                    </button>
+
+                                </form>
+
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="8">
+                                No products match your search.
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </main>
+
+</div>
+
+</body>
+</html>
